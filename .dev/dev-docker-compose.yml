@@ -1,0 +1,64 @@
+name: dev-pamaro
+
+services:
+  milvus:
+    image: milvusdb/milvus:v2.4.17
+    container_name: dev-pamaro-milvus-standalone
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      COMMON_STORAGETYPE: local
+    volumes:
+      - ./.devdata/milvus:/var/lib/milvus
+    restart: always
+
+  rabbitmq:
+    image: rabbitmq:3.13.7-alpine
+    container_name: dev-pamaro-rabbitmq
+    restart: always
+
+  postgres:
+    image: postgres:16.3-alpine
+    container_name: dev-pamaro-postgres
+    environment:
+      POSTGRES_DB: pamaro
+      POSTGRES_PASSWORD: ChangeMe
+      POSTGRES_USER: postgres
+    volumes:
+      - ./.devdata/postgres:/var/lib/postgresql/data
+    ports:
+      - 5435:5432
+    restart: always
+
+  redis:
+    image: redis:7.2.6-alpine
+    container_name: dev-pamaro-redis
+    volumes:
+      - ./.devdata/redis:/data
+    ports:
+      - 6381:6379
+    restart: always
+
+  nginx:
+    image: nginx:1.23.3-alpine
+    container_name: dev-pamaro-nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./.devdata/backend_media:/django_media_files
+    ports:
+      - "8019:8019"
+    restart: always
+
+  attu:
+    image: zilliz/attu:latest
+    container_name: dev-pamaro-attu
+    ports:
+      - 8001:3000
+    restart: always
+
+networks:
+  default:
+    name: dev-pamaro
